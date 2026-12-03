@@ -19,7 +19,7 @@ A game running on a BeagleBone Black microcontroller controlled by a suite of ul
 ## [Eventually - Event Finding Android App](https://github.com/BU-EC327-Spring2025/eventually)
 An Android app that helps you find events in your area using Eventbrite's API. My main contribution to the project was UI and UX, including creating the user interface and managing API calls and responses. 
 
-## [Wifi Enabled Motion Predictor](https://github.com/RogerBrown23/BU-Projects/tree/main/TeamServo-Brown-Clary-Suglobova/quest-3)
+## [Wifi Enabled Motion Predictor](https://github.com/RogerBrown23/BU-Projects/tree/main/Smart-Connected-Team/quest-3)
 This project used an accelerometer connected to an ESP32 microcontroller to transmit motion data to a Raspberry Pi microcontroller running a ML algorithm to predict the activity of the user. My main contribution to this project was the program running on the ESP32 to collect, manage, and transmit the data from the accelerometer. This code can be found in code/main/main.c in the linked directory. 
 
 
