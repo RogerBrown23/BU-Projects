@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Live Sensor Localization</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="https://canvasjs.com/assets/script/canvasjs.min.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        margin: 0;
+        padding: 0;
+        background: #0f172a;
+        color: #e5e7eb;
+      }
+      header {
+        padding: 1rem 1.5rem;
+        background: #020617;
+        border-bottom: 1px solid #1f2937;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 600;
+      }
+      header p {
+        margin: 0.25rem 0 0;
+        font-size: 0.875rem;
+        color: #9ca3af;
+      }
+      main {
+        padding: 1rem 1.5rem 2rem;
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+      .chart-container {
+        padding: 1rem;
+        background: #020617;
+        border-radius: 0.75rem;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.6);
+        border: 1px solid #1f2937;
+        margin-bottom: 1.25rem;
+      }
+      .chart-title {
+        margin: 0 0 0.25rem;
+        font-size: 0.95rem;
+        font-weight: 500;
+        color: #e5e7eb;
+      }
+      .chart-subtitle {
+        margin: 0 0 0.6rem;
+        font-size: 0.75rem;
+        color: #9ca3af;
+      }
+
+      /* Row 1: three side-by-side acceleration charts */
+      .row-3up {
+        display: flex;
+        gap: 1.25rem;
+        margin-bottom: 1.25rem;
+      }
+      .row-3up .chart-container {
+        flex: 1;
+        min-width: 0;
+        margin-bottom: 0;
+      }
+      .chart-sm {
+        height: 200px;
+        width: 100%;
+      }
+
+      /* Rows 2–4: full-width charts */
+      .chart-lg {
+        height: 260px;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Live Sensor Localization</h1>
+      <p>Real-time LiDAR and accelerometer streams from ESP32</p>
+    </header>
+    <main>
+
+      <!-- Row 1: X / Y / Z acceleration -->
+      <div class="row-3up">
+        <div class="chart-container">
+          <h2 class="chart-title">X Acceleration</h2>
+          <p class="chart-subtitle">m/s²</p>
+          <div id="chartAccelX" class="chart-sm"></div>
+        </div>
+        <div class="chart-container">
+          <h2 class="chart-title">Y Acceleration</h2>
+          <p class="chart-subtitle">m/s²</p>
+          <div id="chartAccelY" class="chart-sm"></div>
+        </div>
+        <div class="chart-container">
+          <h2 class="chart-title">Z Acceleration</h2>
+          <p class="chart-subtitle">m/s²</p>
+          <div id="chartAccelZ" class="chart-sm"></div>
+        </div>
+      </div>
+
+      <!-- Row 2: Accelerometer X displacement -->
+      <div class="chart-container">
+        <h2 class="chart-title">Accelerometer X Displacement</h2>
+        <p class="chart-subtitle">
+          Double-integrated X-axis displacement (cm).
+        </p>
+        <div id="chartAccelDisp" class="chart-lg"></div>
+      </div>
+
+      <!-- Row 3: LiDAR displacement -->
+      <div class="chart-container">
+        <h2 class="chart-title">LiDAR Displacement</h2>
+        <p class="chart-subtitle">
+          Change in distance from baseline (cm).
+        </p>
+        <div id="chartLidarDisp" class="chart-lg"></div>
+      </div>
+
+      <!-- Row 4: Fusion displacement -->
+      <div class="chart-container">
+        <h2 class="chart-title">Fusion Displacement</h2>
+        <p class="chart-subtitle">
+          Average of accelerometer X displacement and LiDAR displacement (cm).
+        </p>
+        <div id="chartComp" class="chart-lg"></div>
+      </div>
+
+    </main>
+
+    <script>
+      (function () {
+        const MAX_POINTS = 120;
+
+        // Raw acceleration per axis
+        const axPoints  = [];
+        const ayPoints  = [];
+        const azPoints  = [];
+
+        // Accelerometer X displacement (cm)
+        const adxPoints = [];
+
+        // LiDAR displacement (cm)
+        const ldispPoints = [];
+
+        // Fusion displacement (cm)
+        const fusionPoints = [];
+
+        function trim(arr) {
+          while (arr.length > MAX_POINTS) arr.shift();
+        }
+
+        // ── Shared axis styling helpers ──────────────────────────────────────
+        function timeAxis() {
+          return {
+            labelFontColor: "#9ca3af",
+            lineColor: "#1f2937",
+            tickColor: "#1f2937",
+            valueFormatString: "HH:mm:ss",
+          };
+        }
+        function valueAxis(title, color) {
+          return {
+            title,
+            titleFontColor: color,
+            labelFontColor: color,
+            lineColor: color,
+            tickColor: color,
+            gridColor: "#1f2937",
+          };
+        }
+
+        // ── Row 1: individual acceleration charts ────────────────────────────
+        const accelXChart = new CanvasJS.Chart("chartAccelX", {
+          backgroundColor: "#020617",
+          animationEnabled: false,
+          axisX: timeAxis(),
+          axisY: valueAxis("m/s²", "#22c55e"),
+          data: [{
+            type: "line",
+            color: "#22c55e",
+            markerSize: 0,
+            dataPoints: axPoints,
+          }],
+        });
+
+        const accelYChart = new CanvasJS.Chart("chartAccelY", {
+          backgroundColor: "#020617",
+          animationEnabled: false,
+          axisX: timeAxis(),
+          axisY: valueAxis("m/s²", "#eab308"),
+          data: [{
+            type: "line",
+            color: "#eab308",
+            markerSize: 0,
+            dataPoints: ayPoints,
+          }],
+        });
+
+        const accelZChart = new CanvasJS.Chart("chartAccelZ", {
+          backgroundColor: "#020617",
+          animationEnabled: false,
+          axisX: timeAxis(),
+          axisY: valueAxis("m/s²", "#ef4444"),
+          data: [{
+            type: "line",
+            color: "#ef4444",
+            markerSize: 0,
+            dataPoints: azPoints,
+          }],
+        });
+
+        // ── Row 2: accelerometer X displacement ──────────────────────────────
+        const accelDispChart = new CanvasJS.Chart("chartAccelDisp", {
+          backgroundColor: "#020617",
+          animationEnabled: false,
+          axisX: timeAxis(),
+          axisY: valueAxis("Displacement (cm)", "#22c55e"),
+          data: [
+            {
+              type: "line",
+              color: "#22c55e",
+              markerSize: 0,
+              dataPoints: adxPoints,
+            },
+          ],
+        });
+
+        // ── Row 3: LiDAR displacement ─────────────────────────────────────────
+        const lidarDispChart = new CanvasJS.Chart("chartLidarDisp", {
+          backgroundColor: "#020617",
+          animationEnabled: false,
+          axisX: timeAxis(),
+          axisY: valueAxis("Displacement (cm)", "#60a5fa"),
+          data: [{
+            type: "line",
+            color: "#60a5fa",
+            markerSize: 0,
+            dataPoints: ldispPoints,
+          }],
+        });
+
+        // ── Row 4: fusion displacement ────────────────────────────────────────
+        const compChart = new CanvasJS.Chart("chartComp", {
+          backgroundColor: "#020617",
+          animationEnabled: false,
+          axisX: timeAxis(),
+          axisY: valueAxis("Displacement (cm)", "#f97316"),
+          data: [
+            {
+              type: "line",
+              color: "#f97316",
+              markerSize: 0,
+              dataPoints: fusionPoints,
+            },
+          ],
+        });
+
+        // ── Initial render (empty state) ──────────────────────────────────────
+        [accelXChart, accelYChart, accelZChart,
+         accelDispChart, lidarDispChart, compChart].forEach(c => c.render());
+
+        // ── Socket.IO ─────────────────────────────────────────────────────────
+        const socket = io();
+
+        socket.on("connect", () => console.log("Connected to server"));
+        socket.on("disconnect", () => console.log("Disconnected from server"));
+
+        socket.on("sensorData", (msg) => {
+          const time = new Date(msg.t);
+
+          if (msg.type === "lidar") {
+            if (typeof msg.disp === "number") {
+              ldispPoints.push({ x: time, y: msg.disp });
+              trim(ldispPoints);
+              lidarDispChart.render();
+            }
+
+          } else if (msg.type === "accel") {
+            // Raw per-axis charts
+            if (typeof msg.x === "number") {
+              axPoints.push({ x: time, y: msg.x });
+              trim(axPoints);
+              accelXChart.render();
+            }
+            if (typeof msg.y === "number") {
+              ayPoints.push({ x: time, y: msg.y });
+              trim(ayPoints);
+              accelYChart.render();
+            }
+            if (typeof msg.z === "number") {
+              azPoints.push({ x: time, y: msg.z });
+              trim(azPoints);
+              accelZChart.render();
+            }
+
+            // X displacement chart
+            if (typeof msg.dispX === "number") {
+              adxPoints.push({ x: time, y: msg.dispX });
+              trim(adxPoints);
+              accelDispChart.render();
+            }
+
+            // Fusion displacement chart
+            if (typeof msg.fusionDisp === "number") {
+              fusionPoints.push({ x: time, y: msg.fusionDisp });
+              trim(fusionPoints);
+              compChart.render();
+            }
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

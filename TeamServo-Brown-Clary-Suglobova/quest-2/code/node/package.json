@@ -1,0 +1,15 @@
+{
+  "name": "live-sensor-gui",
+  "version": "1.0.0",
+  "description": "ESP32 live sensor visualization with Socket.IO and CanvasJS",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "socket.io": "^4.8.3",
+    "serialport": "^13.0.0",
+    "@serialport/parser-readline": "^13.0.0"
+  }
+}
+

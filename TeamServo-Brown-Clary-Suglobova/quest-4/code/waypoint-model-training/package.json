@@ -1,0 +1,14 @@
+{
+  "name": "waypoint-model-training",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TensorFlow.js driving-policy trainer for LIMO logs: maps pose + upcoming waypoints to (linear_vel, angular_vel)",
+  "main": "train-waypoint-model.js",
+  "scripts": {
+    "start": "node train-waypoint-model.js",
+    "train": "node train-waypoint-model.js"
+  },
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0"
+  }
+}

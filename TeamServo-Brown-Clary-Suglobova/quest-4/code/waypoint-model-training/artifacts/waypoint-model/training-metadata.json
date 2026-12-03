@@ -1,0 +1,146 @@
+{
+  "csvPaths": [
+    "/Users/jacksonclary/LocalBU/TeamServo-Brown-Clary-Suglobova/quest-4/code/limo_data1.csv",
+    "/Users/jacksonclary/LocalBU/TeamServo-Brown-Clary-Suglobova/quest-4/code/limo_data2.csv",
+    "/Users/jacksonclary/LocalBU/TeamServo-Brown-Clary-Suglobova/quest-4/code/limo_data3.csv"
+  ],
+  "perFile": [
+    {
+      "filePath": "/Users/jacksonclary/LocalBU/TeamServo-Brown-Clary-Suglobova/quest-4/code/limo_data1.csv",
+      "kept": 408,
+      "droppedNonFinite": 0,
+      "droppedMissingWaypoints": 0
+    },
+    {
+      "filePath": "/Users/jacksonclary/LocalBU/TeamServo-Brown-Clary-Suglobova/quest-4/code/limo_data2.csv",
+      "kept": 433,
+      "droppedNonFinite": 0,
+      "droppedMissingWaypoints": 0
+    },
+    {
+      "filePath": "/Users/jacksonclary/LocalBU/TeamServo-Brown-Clary-Suglobova/quest-4/code/limo_data3.csv",
+      "kept": 447,
+      "droppedNonFinite": 0,
+      "droppedMissingWaypoints": 0
+    }
+  ],
+  "numWaypoints": 3,
+  "featureKeys": [
+    "x",
+    "y",
+    "yaw",
+    "wp1_dx_body",
+    "wp1_dy_body",
+    "wp2_dx_body",
+    "wp2_dy_body",
+    "wp3_dx_body",
+    "wp3_dy_body"
+  ],
+  "targetKeys": [
+    "linear_vel",
+    "angular_vel"
+  ],
+  "featureLayout": {
+    "pose": {
+      "keys": [
+        "x",
+        "y",
+        "yaw"
+      ],
+      "frame": "world"
+    },
+    "waypoints": {
+      "countPerSample": 3,
+      "frame": "body",
+      "derivation": "For each future waypoint (wp_x, wp_y) in world coords, compute dx = wp_x - x, dy = wp_y - y, then rotate by -yaw: dx_body =  cos(yaw)*dx + sin(yaw)*dy, dy_body = -sin(yaw)*dx + cos(yaw)*dy."
+    }
+  },
+  "targetLayout": {
+    "keys": [
+      "linear_vel",
+      "angular_vel"
+    ],
+    "description": "Direct velocity command predicted by the model. Clamp to the robot velocity limits (e.g. ±0.3 m/s linear, ±1.0 rad/s angular) before sending to the vehicle.",
+    "labelSmoothing": {
+      "method": "centered_moving_average",
+      "window": 7,
+      "appliedPerCsv": true,
+      "rationale": "Expert WASD commands are bang-bang (e.g. -0.5/0/+0.5 only); a centered moving average converts the keypress noise into a continuous target the regression model can actually express, and produces smoother motion at deployment."
+    }
+  },
+  "normalization": {
+    "features": {
+      "mean": [
+        -4.536418543689326,
+        -4.997081497244879e-16,
+        -3.3710898150632786e-17,
+        3.9633485914171223,
+        7.153932247026373e-16,
+        3.9633485914171223,
+        7.153932247026373e-16,
+        3.9633485914171223,
+        7.153932247026373e-16
+      ],
+      "std": [
+        0.31851734371673496,
+        1.0432040818499373,
+        0.5611770075663572,
+        1.3612412011903434,
+        2.0512707264664787,
+        1.3612412011903434,
+        2.0512707264664787,
+        1.3612412011903434,
+        2.0512707264664787
+      ]
+    },
+    "targets": {
+      "mean": [
+        0.14217753120665808,
+        -6.585886097533696e-17
+      ],
+      "std": [
+        0.03137957639846772,
+        0.23730915079140152
+      ]
+    }
+  },
+  "split": {
+    "trainRowsRealData": 1030,
+    "trainRowsAfterAugmentation": 2060,
+    "validationRows": 258,
+    "mirrorAugmentation": true
+  },
+  "validationDiagnostics": {
+    "channelMetrics": [
+      {
+        "key": "linear_vel",
+        "mse": 0.0003122387538177953,
+        "rmse": 0.017670278826826567,
+        "baselineRmse": 0.03052672519703171,
+        "r2": 0.6649370787145494
+      },
+      {
+        "key": "angular_vel",
+        "mse": 0.03229163340350961,
+        "rmse": 0.17969872955452304,
+        "baselineRmse": 0.21821789023599242,
+        "r2": 0.3218756985262984
+      }
+    ],
+    "turnSummary": {
+      "threshold": 0.25,
+      "straightThreshold": 0.05,
+      "expertLeft": 2,
+      "expertRight": 49,
+      "expertStraight": 170,
+      "leftCommittedSameSign": 0,
+      "rightCommittedSameSign": 5,
+      "leftPredictedNearZero": 2,
+      "rightPredictedNearZero": 44,
+      "leftPredictedWrongSign": 0,
+      "rightPredictedWrongSign": 0,
+      "straightPredictedAsStraight": 167,
+      "straightPredictedAsTurn": 3
+    }
+  }
+}

@@ -1,0 +1,119 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>CanvasJS Charts</title>
+  <script src="https://cdn.canvasjs.com/canvasjs.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    window.onload = function () {
+      var xData = [];
+      var yData = [];
+      var zData = [];
+      var maxPoints = 120;
+
+      function makeAccelChart(containerId, label, dataPoints) {
+        var chart = new CanvasJS.Chart(containerId, {
+          animationEnabled: true,
+          title: { text: label + " Displacement (m/s²)" },
+          axisX: { title: "Time" },
+          axisY: { minimum: -15, maximum: 15 },
+          legend: { cursor: "pointer", fontSize: 16 },
+          toolTip: { shared: true },
+          data: [
+            { name: label, type: "spline", showInLegend: true, dataPoints: dataPoints }
+          ]
+        });
+        chart.render();
+        return chart;
+      }
+
+      var accelChartX = makeAccelChart("chartContainerX", "Accel X", xData);
+      var accelChartY = makeAccelChart("chartContainerY", "Accel Y", yData);
+      var accelChartZ = makeAccelChart("chartContainerZ", "Accel Z", zData);
+
+      var selectedLabelEl = document.getElementById("selectedLabel");
+      var recordingStateEl = document.getElementById("recordingState");
+      var predictionLabelEl = document.getElementById("predictionLabel");
+      var predictionConfidenceEl = document.getElementById("predictionConfidence");
+      var probabilitiesEl = document.getElementById("probabilities");
+
+      async function setRecordingState(state) {
+        await fetch("/recording?state=" + state);
+      }
+
+      async function setActivity(label) {
+        await fetch("/activity?label=" + encodeURIComponent(label));
+      }
+
+      document.getElementById("startRecord").addEventListener("click", function () {
+        setRecordingState(true);
+      });
+      document.getElementById("stopRecord").addEventListener("click", function () {
+        setRecordingState(false);
+      });
+      document.querySelectorAll(".activityBtn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          setActivity(btn.dataset.label);
+        });
+      });
+
+      var socket = io();
+
+      socket.on("sensorData", function(d) {
+        var t = new Date();
+
+        xData.push({ x: t, y: d.x });
+        yData.push({ x: t, y: d.y });
+        zData.push({ x: t, y: d.z });
+        if (xData.length > maxPoints) xData.shift();
+        if (yData.length > maxPoints) yData.shift();
+        if (zData.length > maxPoints) zData.shift();
+
+        accelChartX.render();
+        accelChartY.render();
+        accelChartZ.render();
+      });
+
+      socket.on("recordingState", function (state) {
+        selectedLabelEl.textContent = state.currentActivity;
+        recordingStateEl.textContent = state.isRecording ? "ON" : "OFF";
+      });
+
+      socket.on("prediction", function (pred) {
+        predictionLabelEl.textContent = pred.label;
+        predictionConfidenceEl.textContent = (pred.confidence * 100).toFixed(1) + "%";
+        probabilitiesEl.textContent = Object.entries(pred.probabilities)
+          .map(function (pair) {
+            return pair[0] + ": " + (pair[1] * 100).toFixed(1) + "%";
+          })
+          .join(" | ");
+      });
+    };
+  </script>
+</head>
+<body>
+  <h2>Activity Recorder + Classifier</h2>
+  <div style="margin-bottom: 12px;">
+    <button id="startRecord">Start Recording</button>
+    <button id="stopRecord">Stop Recording</button>
+    <button class="activityBtn" data-label="stationary">Label: stationary</button>
+    <button class="activityBtn" data-label="walking">Label: walking</button>
+    <button class="activityBtn" data-label="running">Label: running</button>
+  </div>
+  <div style="margin-bottom: 12px;">
+    Recording: <strong id="recordingState">OFF</strong> |
+    Current label: <strong id="selectedLabel">stationary</strong>
+  </div>
+  <div style="margin-bottom: 12px;">
+    Prediction: <strong id="predictionLabel">-</strong> |
+    Confidence: <strong id="predictionConfidence">-</strong>
+    <div id="probabilities"></div>
+  </div>
+  <div id="chartContainerX" style="height: 300px; width: 100%;"></div>
+
+  <div id="chartContainerY" style="height: 300px; width: 100%;"></div>
+
+  <div id="chartContainerZ" style="height: 300px; width: 100%;"></div>
+</body>
+</html>

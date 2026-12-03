@@ -1,0 +1,118 @@
+<!DOCTYPE HTML>
+<html>
+<head>  
+	<script src="/socket.io/socket.io.js"></script>
+	<script src="https://cdn.canvasjs.com/canvasjs.min.js"></script>
+<script>
+window.onload = function () {
+
+	const socket = io();
+
+	var chart = new CanvasJS.Chart("chartContainer", {
+		title: {
+			text: "Stock closing price"
+		},
+		axisX: {
+			valueFormatString: ""
+		},
+		axisY2: {
+			title: "Closing Price",
+			prefix: "$",
+		},
+		toolTip: {
+			shared: true
+		},
+		legend: {
+			cursor: "pointer",
+			verticalAlign: "top",
+			horizontalAlign: "center",
+			dockInsidePlotArea: true,
+			itemclick: toogleDataSeries
+		},
+		data: [{
+			type:"line",
+			axisYType: "secondary",
+			name: "AMZN",
+			showInLegend: true,
+			markerSize: 0,
+			yValueFormatString: "$###",
+			dataPoints: [		
+
+			]
+		},
+		{
+			type: "line",
+			axisYType: "secondary",
+			name: "GOOGL",
+			showInLegend: true,
+			markerSize: 0,
+			yValueFormatString: "$###k",
+			dataPoints: [
+				
+			]
+		},
+		{
+			type: "line",
+			axisYType: "secondary",
+			name: "FB",
+			showInLegend: true,
+			markerSize: 0,
+			yValueFormatString: "$###k",
+			dataPoints: [
+				
+			]
+		},
+		{
+			type: "line",
+			axisYType: "secondary",
+			name: "MSFT",
+			showInLegend: true,
+			markerSize: 0,
+			yValueFormatString: "$###k",
+			dataPoints: [
+				
+			]
+		},
+	]});
+
+	socket.on("stocks", function (stock_data) {
+		var index;
+		for(let i = 0; i < stock_data.length; i++){
+			switch(stock_data[i].symbol){
+				case "AMZN":
+					index = 0;
+					break;
+				case "GOOGL":
+					index = 1;
+					break;
+				case "FB":
+					index = 2;
+					break;
+				case "MSFT":
+					index = 3;
+					break;
+			}
+		chart.options.data[index].dataPoints.push(stock_data[i].point);
+		}
+		console.log(chart.options.data[0].dataPoints)
+		chart.render();
+		});
+
+
+	function toogleDataSeries(e){
+		if (typeof(e.dataSeries.visible) === "undefined" || e.dataSeries.visible) {
+			e.dataSeries.visible = false;
+		} else{
+			e.dataSeries.visible = true;
+		}
+		chart.render();
+	}
+
+}
+</script>
+</head>
+<body>
+<div id="chartContainer" style="height: 300px; width: 100%;"></div>
+<script src="https://cdn.canvasjs.com/canvasjs.min.js"></script>
+</body>
+</html>

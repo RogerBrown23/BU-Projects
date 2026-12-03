@@ -1,0 +1,29 @@
+{
+  "labels": [
+    "stationary",
+    "walking",
+    "running"
+  ],
+  "normalization": {
+    "mean": [
+      2.5816298701298894,
+      -11.426178571428496,
+      -2.921389610389606
+    ],
+    "std": [
+      5.504398867176858,
+      7.415973986565162,
+      9.246695777911278
+    ]
+  },
+  "feature": {
+    "channels": [
+      "X",
+      "Y",
+      "Z"
+    ],
+    "windowSize": 20,
+    "stride": 10,
+    "flattenedLength": 60
+  }
+}
